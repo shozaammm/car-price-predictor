@@ -1,0 +1,9 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+models/
+# Real datasets are someone else's: keep them local. Only the fake demo file is committed.
+data/*.csv
+!data/SYNTHETIC_demo_used_cars.csv
