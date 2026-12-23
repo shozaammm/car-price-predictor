@@ -43,3 +43,14 @@ def test_web_app_shows_a_price():
     app = AppTest.from_file("../app.py", default_timeout=60).run()
     assert not app.exception
     assert app.metric and app.metric[0].value.startswith("₹")
+
+
+def test_new_price_matches_models_and_leaves_others_blank(tmp_path):
+    import json
+    from price.new_price import add_new_price
+    cars = tmp_path / "cars.json"
+    cars.write_text(json.dumps({"cars": [{"brand": "BMW", "name": "X1", "india": {"low": 50.9}},
+                                         {"brand": "Mercedes-Benz", "name": "GLS", "india": {"low": 137.5}}]}))
+    df = pd.DataFrame({"brand": ["BMW", "Mercedes-Benz", "Maruti"], "model": ["X1", "GL-Class", "Alto"]})
+    out = add_new_price(df, path=cars)
+    assert out["new_price_lakh"].tolist()[:2] == [50.9, 137.5] and pd.isna(out["new_price_lakh"][2])

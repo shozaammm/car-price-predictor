@@ -26,11 +26,14 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_absolute_percentage_error, r2_score
-from sklearn.model_selection import train_test_split
+from sklearn.base import clone
+from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from .data import CATEGORIES, NUMBERS, load
+
+PREMIUM = ["BMW", "Mercedes-Benz", "Audi", "Jaguar", "Land Rover", "Porsche", "Volvo", "Mini", "Lexus"]
 
 
 class MedianBaseline:
@@ -60,7 +63,7 @@ def _features(df):
 def _prep(cats, nums, scale):
     num_steps = [SimpleImputer(strategy="median")] + ([StandardScaler()] if scale else [])
     return ColumnTransformer([
-        ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=5), cats),
+        ("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=5, sparse_output=False), cats),
         ("num", make_pipeline(*num_steps), nums),
     ])
 
@@ -93,21 +96,50 @@ def train(df: pd.DataFrame, out_dir="models", seed=42):
         results[name] = score(y_te, pred)
 
     best = min(("ridge", "boosting"), key=lambda n: results[n]["mae_lakh"])
+
+    # Harder test: hide whole car models (every Creta, every X1...) and predict them.
+    # This is "a car type it has never seen", closer to a brand-new listing.
+    unseen = {}
+    if "model" in df and df["model"].nunique() >= 10:
+        tr, te = next(GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=seed).split(X, y, df["model"]))
+        for name in ("ridge", "boosting"):
+            m = clone(models[name]).fit(X.iloc[tr], np.log(y.iloc[tr]))
+            unseen[name] = score(y.iloc[te], np.exp(m.predict(X.iloc[te])))
+
+    # The 10 biggest misses on the normal test set: where to look next.
+    pred = np.exp(models[best].predict(X_te))
+    miss = (df.loc[X_te.index].assign(predicted=pred.round(2), off_by=(pred - y_te).abs().round(2))
+            .sort_values("off_by", ascending=False).head(10))
+    worst = miss[[c for c in ("brand", "model", "age", "km", "price_lakh", "predicted", "off_by") if c in miss]]
+
     Path(out_dir).mkdir(exist_ok=True)
     joblib.dump({"model": models[best], "features": cats + nums, "log_target": True,
                  "choices": {c: sorted(df[c].unique().tolist()) for c in cats}}, Path(out_dir) / "model.joblib")
-    report = {"rows": len(df), "test_rows": len(X_te), "best": best, "results": results}
-    (Path(out_dir) / "metrics.json").write_text(json.dumps(report, indent=1))
+    report = {"rows": len(df), "test_rows": len(X_te), "best": best, "results": results,
+              "unseen_models": unseen, "worst": worst.to_dict(orient="records")}
+    (Path(out_dir) / "metrics.json").write_text(json.dumps(report, indent=1, default=float))
     return report
 
 
 if __name__ == "__main__":
-    path = sys.argv[1] if len(sys.argv) > 1 else "data/SYNTHETIC_demo_used_cars.csv"
-    report = train(load(path))
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    path = args[0] if args else "data/SYNTHETIC_demo_used_cars.csv"
+    df = load(path)
+    if "--premium" in sys.argv:
+        df = df[df["brand"].isin(PREMIUM)].reset_index(drop=True)
+    if "--new-price" in sys.argv:
+        from .new_price import add_new_price
+        df = add_new_price(df)
+        print(f"new price known for {df['new_price_lakh'].notna().mean():.0%} of cars")
+    report = train(df, out_dir="models/" + "-".join(a[2:] for a in sys.argv if a.startswith("--")) if any(a.startswith("--") for a in sys.argv) else "models")
     print(f"{report['rows']} cars, tested on {report['test_rows']} it never saw\n")
     print(f"{'model':10} {'avg error (lakh)':>17} {'avg error %':>12} {'R²':>6}")
     for name, r in report["results"].items():
         print(f"{name:10} {r['mae_lakh']:>17} {r['mape']:>12.1%} {r['r2']:>6}")
-    print(f"\nsaved the {report['best']} model to models/model.joblib")
+    for name, r in report["unseen_models"].items():
+        print(f"{name + '*':10} {r['mae_lakh']:>17} {r['mape']:>12.1%} {r['r2']:>6}")
+    if report["unseen_models"]:
+        print("* = tested on car models it never saw at all")
+    print(f"\nsaved the {report['best']} model")
     if "SYNTHETIC" in path:
         print("NOTE: fake demo data. These numbers only prove the code runs.")

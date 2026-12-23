@@ -28,7 +28,7 @@ ALIASES = {
     "name": ["car_name", "name"],
 }
 CATEGORIES = ["brand", "model", "fuel", "transmission", "seller"]
-NUMBERS = ["age", "km", "engine_cc", "power_bhp", "seats"]
+NUMBERS = ["age", "km", "engine_cc", "power_bhp", "seats", "new_price_lakh"]
 
 
 def _first_number(value):
