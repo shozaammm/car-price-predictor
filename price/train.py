@@ -31,6 +31,7 @@ from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+from . import catalog
 from .data import CATEGORIES, NUMBERS, load
 
 PREMIUM = ["BMW", "Mercedes-Benz", "Audi", "Jaguar", "Land Rover", "Porsche", "Volvo", "Mini", "Lexus"]
@@ -114,7 +115,8 @@ def train(df: pd.DataFrame, out_dir="models", seed=42):
 
     Path(out_dir).mkdir(exist_ok=True)
     joblib.dump({"model": models[best], "features": cats + nums, "log_target": True,
-                 "choices": {c: sorted(df[c].unique().tolist()) for c in cats}}, Path(out_dir) / "model.joblib")
+                 "choices": {c: sorted(df[c].unique().tolist()) for c in cats},
+                 "catalog": catalog.build(df)}, Path(out_dir) / "model.joblib")
     report = {"rows": len(df), "test_rows": len(X_te), "best": best, "results": results,
               "unseen_models": unseen, "worst": worst.to_dict(orient="records")}
     (Path(out_dir) / "metrics.json").write_text(json.dumps(report, indent=1, default=float))

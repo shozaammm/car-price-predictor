@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's this used car worth?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>What's this used car worth?</h1>
+  <p id="intro">An estimate learned from used car listings in India.</p>
+</header>
+<p class="error" id="error" role="alert" hidden></p>
+<main>
+  <form id="form" aria-label="Describe the car">
+    <label>Brand<select id="brand"></select></label>
+    <label>Model<select id="model"></select></label>
+    <label>Version<select id="variant"></select></label>
+    <label>Age <output id="ageOut"></output><input type="range" id="age" min="1" max="15" value="4"></label>
+    <label>Kilometres driven <output id="kmOut"></output><input type="range" id="km" min="0" max="200000" step="1000" value="40000"></label>
+    <label>Sold by<select id="seller"></select></label>
+  </form>
+
+  <section class="cluster" aria-live="polite">
+    <p class="car-name" id="carName">Loading the model</p>
+    <figure id="photo" hidden><img id="shot" alt=""><figcaption id="credit"></figcaption></figure>
+    <div class="odo" id="odo" role="img"></div>
+    <div class="band">
+      <div class="track"><i id="bandFill"></i><b></b></div>
+      <div class="ends"><span id="low"></span><span id="missText"></span><span id="high"></span></div>
+    </div>
+    <p class="similar" id="similar"></p>
+    <ul class="whatif" id="whatif"></ul>
+  </section>
+
+  <section class="curve">
+    <h2>How the value falls with age</h2>
+    <p class="quiet">Same car, same yearly driving. Point at the line to read a year. Steps and bumps are the model's own, learned from the listings.</p>
+    <svg id="chart" viewBox="0 0 800 300" role="img" aria-label="Estimated price for each age from 1 to 15 years">
+      <g id="grid"></g>
+      <path id="area"></path><path id="line" pathLength="1"></path>
+      <line id="cursor" y1="20" y2="260"></line><circle id="dot" r="7"></circle>
+      <text id="tip"></text>
+    </svg>
+  </section>
+
+  <section class="scores">
+    <h2>Three models, same hidden cars</h2>
+    <p class="quiet" id="scoreNote"></p>
+    <div id="bars"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

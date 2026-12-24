@@ -54,3 +54,14 @@ def test_new_price_matches_models_and_leaves_others_blank(tmp_path):
     df = pd.DataFrame({"brand": ["BMW", "Mercedes-Benz", "Maruti"], "model": ["X1", "GL-Class", "Alto"]})
     out = add_new_price(df, path=cars)
     assert out["new_price_lakh"].tolist()[:2] == [50.9, 137.5] and pd.isna(out["new_price_lakh"][2])
+
+
+def test_catalog_only_offers_real_cars():
+    from price import catalog
+    df = pd.DataFrame({"brand": ["BMW", "Maruti"], "model": ["X1", "Alto"], "engine_cc": [1995.0, 796.0],
+                       "power_bhp": [190.0, 47.0], "fuel": ["Diesel", "Petrol"], "transmission": ["Automatic", "Manual"],
+                       "seats": [5.0, 5.0], "age": [3, 5], "price_lakh": [30.0, 2.0]})
+    cars = catalog.build(df)
+    assert list(cars["BMW"]) == ["X1"] and "Alto" not in cars["BMW"]
+    assert catalog.label(cars["BMW"]["X1"]["variants"][0]) == "2.0 L Diesel, 190 bhp, Automatic, 5 seats"
+    assert cars["BMW"]["X1"]["by_age"][3] == [30.0, 1]

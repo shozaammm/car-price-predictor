@@ -49,7 +49,8 @@ What this says, honestly:
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python scripts/make_demo_data.py         # fake data, only to test the code
 .venv/bin/python -m price.train data/cardekho_dataset.csv   # trains, scores, saves models/model.joblib
-.venv/bin/streamlit run app.py                      # web page to try it
+.venv/bin/uvicorn web:app --port 8601               # web interface: http://localhost:8601
+.venv/bin/streamlit run app.py                      # or the plain Streamlit page
 .venv/bin/python -m pytest -q                       # offline tests
 ```
 
@@ -61,6 +62,8 @@ price/train.py   baseline vs ridge vs boosting; saves the best model + models/me
                  flags: --premium (premium brands only), --new-price (add new ex-showroom price)
 price/new_price.py  matches used-car models to Chassis Code's new prices
 scripts/compare_new_price.py  the 5-split with/without comparison above
+price/catalog.py  the real brand, model and version combinations (no impossible cars)
+web.py + web/    the web interface: price, range, value-by-age curve, model scores
 app.py           Streamlit page: pick a car, get a price
 scripts/make_demo_data.py  fake data in the CarDekho column format
 ```
